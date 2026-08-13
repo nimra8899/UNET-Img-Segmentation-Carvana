@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Carvana U-Net Segmentation</title>
+
+    <link
+        rel="stylesheet"
+        href="/static/style.css"
+    >
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <header>
+
+        <h1>🚗 Carvana U-Net Segmentation</h1>
+
+        <p>
+            Upload a car image and generate a segmentation mask
+            using a trained U-Net model.
+        </p>
+
+    </header>
+
+
+    <main>
+
+        <!-- Upload -->
+
+        <section class="upload-box">
+
+            <label for="imageInput">
+                Select Car Image
+            </label>
+
+            <input
+                type="file"
+                id="imageInput"
+                accept="image/*"
+            >
+
+            <button
+                id="segmentButton"
+                onclick="segmentImage()"
+            >
+                Segment Image
+            </button>
+
+            <p id="status"></p>
+
+        </section>
+
+
+        <!-- Results -->
+
+        <section
+            class="results"
+            id="results"
+        >
+
+            <div class="image-card">
+
+                <h2>Original Image</h2>
+
+                <img
+                    id="originalImage"
+                    alt="Original image"
+                >
+
+            </div>
+
+
+            <div class="image-card">
+
+                <h2>Segmentation Mask</h2>
+
+                <img
+                    id="maskImage"
+                    alt="Segmentation mask"
+                >
+
+            </div>
+
+        </section>
+
+
+        <!-- Download -->
+
+        <section
+            id="downloadSection"
+            class="download-section"
+        >
+
+            <a
+                id="downloadButton"
+                download="segmentation_mask.png"
+            >
+                Download Mask
+            </a>
+
+        </section>
+
+    </main>
+
+
+    <footer>
+
+        <p>
+            U-Net • Carvana Dataset • PyTorch • FastAPI
+        </p>
+
+    </footer>
+
+</div>
+
+
+<script>
+
+async function segmentImage() {
+
+    const input =
+        document.getElementById("imageInput");
+
+    const status =
+        document.getElementById("status");
+
+    const original =
+        document.getElementById("originalImage");
+
+    const mask =
+        document.getElementById("maskImage");
+
+    const results =
+        document.getElementById("results");
+
+    const downloadSection =
+        document.getElementById("downloadSection");
+
+    const downloadButton =
+        document.getElementById("downloadButton");
+
+    const button =
+        document.getElementById("segmentButton");
+
+
+    if (!input.files.length) {
+
+        status.textContent =
+            "Please select an image first.";
+
+        return;
+    }
+
+
+    const file = input.files[0];
+
+
+    // Show original image
+
+    original.src =
+        URL.createObjectURL(file);
+
+
+    // Loading state
+
+    button.disabled = true;
+
+    button.textContent =
+        "Segmenting...";
+
+    status.textContent =
+        "Running U-Net prediction...";
+
+
+    const formData =
+        new FormData();
+
+    formData.append(
+        "file",
+        file
+    );
+
+
+    try {
+
+        const response =
+            await fetch(
+                "/predict",
+                {
+                    method: "POST",
+                    body: formData
+                }
+            );
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Prediction failed"
+            );
+
+        }
+
+
+        const blob =
+            await response.blob();
+
+
+        const maskURL =
+            URL.createObjectURL(blob);
+
+
+        mask.src =
+            maskURL;
+
+
+        downloadButton.href =
+            maskURL;
+
+
+        results.style.display =
+            "grid";
+
+
+        downloadSection.style.display =
+            "block";
+
+
+        status.textContent =
+            "Segmentation completed successfully!";
+
+
+    } catch (error) {
+
+        status.textContent =
+            "Error: " + error.message;
+
+    }
+
+
+    button.disabled = false;
+
+    button.textContent =
+        "Segment Image";
+}
+
+</script>
+
+</body>
+
+</html>
